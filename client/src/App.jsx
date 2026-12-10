@@ -1,43 +1,52 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Link, useParams, useNavigate, Navigate } from 'react-router-dom';
 import { SandpackProvider, SandpackLayout, SandpackPreview } from '@codesandbox/sandpack-react';
 import Editor from '@monaco-editor/react';
 import { ChevronRight, Menu, X, Check } from 'lucide-react';
+import { applyCatalogFilters } from './catalogFilter';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const API_BASE = '/api';
 
 function Navbar({ user, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isAdmin = user?.role === 'ADMIN';
 
   return (
-    <header className="sticky top-4 z-50 mx-4 md:mx-6">
-      <nav className="glass-pill h-16 px-4 md:px-6 flex items-center justify-between gap-4">
-        <Link to="/" className="flex items-center gap-2 shrink-0">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#1951fc] to-[#70bffd] flex items-center justify-center shadow-lg shadow-blue-500/40">
-            <div className="w-3 h-3 bg-white rounded-full"></div>
-          </div>
-          <span className="font-bold text-lg text-white tracking-tight hidden sm:inline">Logo Kamu</span>
+    <header className="sticky top-3 z-50 w-full max-w-[1440px] mx-auto px-4 md:px-6">
+      <nav className="relative h-12 rounded-full bg-gradient-to-r from-[#1b2138] via-[#141b2d] to-[#0b1322] border border-white/10 shadow-[0_18px_50px_-20px_rgba(25,81,252,0.65)] flex items-center justify-between gap-4 px-5">
+        <div className="absolute -right-16 top-1/2 -translate-y-1/2 w-64 h-24 rounded-full bg-[#1951fc]/30 blur-3xl pointer-events-none"></div>
+
+        <Link to="/" className="relative flex items-center gap-2.5 shrink-0">
+          <img src="/favicon.svg" alt="Ustyl Logo" className="w-6 h-6" />
+          <span className="font-bold text-[15px] text-white tracking-tight">Ustyl</span>
         </Link>
 
-        <div className="hidden lg:flex items-center gap-1 bg-black/20 p-1 rounded-full border border-white/10">
-          <Link to="/" className="px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Home</Link>
-          <button className="px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Foundations</button>
-          <Link to="/" className="px-4 py-1.5 rounded-full text-sm font-medium bg-[#1951fc] text-white shadow-md shadow-blue-500/30 transition">Components</Link>
-          <button className="px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Brand</button>
-          <button className="px-4 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">What's new</button>
+        <div className="relative hidden lg:flex items-center gap-1">
+          <Link to="/" className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Home</Link>
+          {user && !isAdmin && (
+            <Link to="/dashboard" className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">User Dashboard</Link>
+          )}
+          {isAdmin && (
+            <Link to="/admin" className="px-3.5 py-1.5 rounded-full text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Admin Portal</Link>
+          )}
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="relative flex items-center gap-2.5 shrink-0">
           {user ? (
             <>
-              <span className="text-xs text-slate-400 hidden md:inline">{user.email}</span>
-              <button onClick={onLogout} className="text-xs bg-slate-800/60 px-3 py-1.5 rounded-full hover:bg-slate-700/80 transition border border-white/10">Logout</button>
+              <span className="text-xs text-slate-400 hidden md:inline">{user.email} ({user.role})</span>
+              <button onClick={onLogout} className="text-xs bg-slate-800/60 px-2.5 py-1.25 rounded-full hover:bg-slate-700/80 transition border border-white/10 text-white">Logout</button>
             </>
           ) : (
-            <Link to="/admin/login" className="text-sm bg-[#1951fc] px-4 py-2 rounded-full font-medium hover:bg-[#3781fc] transition shadow-md shadow-blue-500/20">Admin Login</Link>
+            <Link to="/login" className="text-xs bg-[#1951fc] text-white px-4 py-1.5 rounded-full hover:bg-[#3781fc] transition font-medium">Login</Link>
           )}
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="lg:hidden p-2 text-slate-300 hover:text-white">
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="lg:hidden p-1.5 text-slate-300 hover:text-white">
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </nav>
@@ -45,11 +54,11 @@ function Navbar({ user, onLogout }) {
       {mobileMenuOpen && (
         <nav className="fixed top-20 left-4 right-4 glass p-4 space-y-2 lg:hidden z-40">
           <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium text-white hover:bg-white/10 rounded-lg transition">Home</Link>
-          <button onClick={() => setMobileMenuOpen(false)} className="block w-full text-left px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">Foundations</button>
-          <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium bg-[#1951fc] text-white rounded-lg">Components</Link>
-          <button onClick={() => setMobileMenuOpen(false)} className="block w-full text-left px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">Brand</button>
-          <button onClick={() => setMobileMenuOpen(false)} className="block w-full text-left px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">What's new</button>
-          {user && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">Admin Portal</Link>}
+          {user && !isAdmin && <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">User Dashboard</Link>}
+          {isAdmin && <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 rounded-lg transition">Admin Portal</Link>}
+          {!user && (
+            <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2 text-sm font-medium text-white bg-[#1951fc] rounded-lg transition text-center">Login</Link>
+          )}
         </nav>
       )}
     </header>
@@ -84,13 +93,40 @@ const previewComponents = {
   ),
 };
 
+function SplitReveal({ text, className = '', as: Tag = 'h1' }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(ref.current.querySelectorAll('.split-word'), {
+        yPercent: 120,
+        opacity: 0,
+        duration: 0.8,
+        ease: 'power3.out',
+        stagger: 0.08,
+        scrollTrigger: { trigger: ref.current, start: 'top 88%' },
+      });
+    }, ref);
+    return () => ctx.revert();
+  }, [text]);
+  return (
+    <Tag ref={ref} className={className}>
+      {text.split(' ').map((word, i) => (
+        <span key={i} className="inline-block overflow-hidden align-bottom">
+          <span className="split-word inline-block will-change-transform">{word}&nbsp;</span>
+        </span>
+      ))}
+    </Tag>
+  );
+}
+
 function Catalog() {
   const [components, setComponents] = useState([]);
   const [categories, setCategories] = useState([]);
   const [activeSidebar, setActiveSidebar] = useState('Overview');
-  const [activeRightNav, setActiveRightNav] = useState('Action');
+  const [activeRightNav, setActiveRightNav] = useState('All');
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const gridRef = useRef(null);
 
   useEffect(() => {
     Promise.all([
@@ -121,15 +157,44 @@ function Catalog() {
     }
   ];
 
-  const rightNavItems = ['Action', 'Feedback', 'Input', 'Pattern', 'Text'];
+  // Right nav shows categories, with 'All' as first option
+  const rightNavItems = ['All', ...categories.map(c => c.name)];
+
+  // Apply filters via pure function
+  const visibleComps = applyCatalogFilters({ components, categories, activeSidebar, activeRightNav, sidebarSections });
+
+  // GSAP: fade-in cards on scroll / filter change
+  useEffect(() => {
+    if (loading || !gridRef.current) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        gridRef.current.querySelectorAll('.card-lift'),
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', stagger: 0.06 }
+      );
+    }, gridRef);
+    return () => ctx.revert();
+  }, [loading, activeSidebar, activeRightNav, components]);
 
   if (loading) return <div className="p-12 text-center text-slate-400 animate-pulse">Loading catalog...</div>;
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 md:px-6 py-6 relative">
+    <div className="max-w-[1440px] mx-auto px-4 md:px-6 pt-10 pb-6 relative">
       <div className="glow w-[500px] h-[500px] bg-[#1951fc] top-[-100px] left-[10%]"></div>
       <div className="glow w-[600px] h-[600px] bg-[#0b2cb1] top-[40%] right-[-100px]"></div>
       <div className="glow w-[400px] h-[400px] bg-[#3781fc] bottom-[-50px] left-[30%]"></div>
+
+      <div className="relative z-10 mb-10 max-w-2xl">
+        <div className="relative inline-block">
+          <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-[1.05] overflow-hidden">
+            <span className="inline-block">USTYL&nbsp;</span>
+            <span className="inline-block opacity-0 filter hue-rotate-180">Component Library</span>
+          </h1>
+        </div>
+        <p className="text-slate-400 mt-5 text-sm md:text-base leading-relaxed">
+          Komponen UI modern, siap pakai. Ratusan komponen React yang telah siap dan dipercaya untuk membangun aplikasi web modern dengan cepat dan konsisten.
+        </p>
+      </div>
 
       <div className="flex gap-6 relative z-10">
         {/* Left Sidebar */}
@@ -143,7 +208,7 @@ function Catalog() {
                   return (
                     <button 
                       key={item} 
-                      onClick={() => { setActiveSidebar(item); setSidebarOpen(false); }}
+                      onClick={() => { setActiveSidebar(item); setActiveRightNav('All'); setSidebarOpen(false); }}
                       className={`flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm transition-all ${isActive ? 'bg-[#1951fc] text-white font-medium shadow-md shadow-blue-500/20' : 'text-slate-300 hover:text-white hover:bg-white/5'}`}
                     >
                       <span>{item}</span>
@@ -160,12 +225,16 @@ function Catalog() {
         {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-black/50 z-30 lg:hidden"></div>}
 
         {/* Main Content Grid */}
-        <main className="flex-1 min-w-0">
+        <main ref={gridRef} className="flex-1 min-w-0">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {components.length === 0 ? (
-              <div className="col-span-full text-center py-12 text-slate-400">No components available</div>
+            {visibleComps.length === 0 ? (
+              <div className="col-span-full text-center py-12 text-slate-400">
+                {activeSidebar === 'Overview' && activeRightNav === 'All'
+                  ? 'No components available'
+                  : `No components in this filter`}
+              </div>
             ) : (
-              components.map((comp) => (
+              visibleComps.map((comp) => (
                 <Link 
                   key={comp.id} 
                   to={`/component/${comp.slug}`} 
@@ -224,11 +293,16 @@ function Catalog() {
   );
 }
 
-function ComponentDetail() {
+function ComponentDetail({ auth }) {
   const { slug } = useParams();
   const [component, setComponent] = useState(null);
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // Customization values
+  const [color, setColor] = useState('#1951fc');
+  const [fontSize, setFontSize] = useState(14);
+  const [borderRadius, setBorderRadius] = useState('12px');
 
   useEffect(() => {
     fetch(`${API_BASE}/components/${slug}`)
@@ -236,11 +310,33 @@ function ComponentDetail() {
       .then(data => {
         if (data.component) {
           setComponent(data.component);
-          setCode(data.component.sourceCode || `export default function ${data.component.name.replace(/\s+/g, '')}() {\n  return (\n    <div className="p-8 flex justify-center">\n      <button className="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold transition-all shadow-lg shadow-indigo-200">\n        Hello Ustyl\n      </button>\n    </div>\n  );\n}`);
+          setCode(data.component.sourceCode || '');
         }
         setLoading(false);
       }).catch(() => setLoading(false));
   }, [slug]);
+
+  const COLORS = [
+    { name: 'blue', value: '#1951fc' },
+    { name: 'red', value: '#ef4444' },
+    { name: 'green', value: '#22c55e' },
+    { name: 'purple', value: '#a855f7' },
+    { name: 'black', value: '#111827' },
+  ];
+
+  const RADIUS_OPTIONS = [
+    { label: 'Small', value: '8px' },
+    { label: 'Medium', value: '12px' },
+    { label: 'Large', value: '24px' },
+  ];
+
+  // Customization is applied to the live preview as CSS overrides — the admin's
+  // sourceCode is never rewritten. ponytail: styles `button` generically; swap for
+  // per-component customizationSchema (validated props) when that field is wired up.
+  const overrideCss = `html, body { margin: 0; min-height: 100%; }
+body { display: flex; align-items: center; justify-content: center; padding: 40px; box-sizing: border-box; background: #ffffff; }
+#root { width: 100%; display: flex; align-items: center; justify-content: center; }
+button { background-color: ${color} !important; font-size: ${fontSize}px !important; border-radius: ${borderRadius} !important; }`;
 
   if (loading) return <div className="p-12 text-center text-slate-400 animate-pulse">Loading component...</div>;
   if (!component) return <div className="p-12 text-center text-red-400 font-bold">Component Not Found</div>;
@@ -251,7 +347,7 @@ function ComponentDetail() {
         <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
         Back to Catalog
       </Link>
-      
+
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div>
           <div className="flex items-center gap-3 mb-1">
@@ -260,48 +356,121 @@ function ComponentDetail() {
           </div>
           <p className="text-slate-400 max-w-2xl leading-relaxed">{component.description}</p>
         </div>
-        <button 
-          onClick={() => { navigator.clipboard.writeText(code); alert('Code copied!'); }}
+        <button
+          onClick={() => {
+            if (!auth) {
+              alert('Silakan login terlebih dahulu untuk menyalin kode!');
+              window.location.href = '/login';
+              return;
+            }
+            navigator.clipboard.writeText(code);
+            alert('Code copied!');
+          }}
           className="px-4 py-2 bg-[#1951fc] text-white rounded-full hover:bg-[#3781fc] text-sm font-bold transition whitespace-nowrap shadow-md shadow-blue-500/20"
         >
-          📋 Copy Code
+          📋 Copy Code {!auth ? '(Login Required)' : ''}
         </button>
+      </div>
+
+      {/* Customization panel */}
+      <div className="glass rounded-2xl p-5 mb-6 flex flex-col md:flex-row md:items-center gap-6">
+        <div>
+          <label className="text-xs font-bold text-[#70bffd] uppercase tracking-wider block mb-2">Button color</label>
+          <div className="flex gap-3">
+            {COLORS.map(c => (
+              <button
+                key={c.name}
+                onClick={() => setColor(c.value)}
+                style={{ backgroundColor: c.value }}
+                className={`w-7 h-7 rounded-full transition-all ${color === c.value ? 'ring-2 ring-white ring-offset-2 ring-offset-[#03195b]' : 'hover:ring-1 hover:ring-white/50'}`}
+                title={c.name}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="md:flex-1 md:max-w-xs">
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-bold text-[#70bffd] uppercase tracking-wider">Font size</label>
+            <span className="text-xs font-bold text-[#cbe9fd]">{fontSize}px</span>
+          </div>
+          <input
+            type="range"
+            min="10"
+            max="48"
+            step="1"
+            value={fontSize}
+            onChange={e => setFontSize(Number(e.target.value))}
+            className="w-full h-1 bg-[#1951fc]/30 rounded-lg appearance-none cursor-pointer accent-[#1951fc]"
+          />
+        </div>
+
+        <div>
+          <label className="text-xs font-bold text-[#70bffd] uppercase tracking-wider block mb-2">Border radius</label>
+          <div className="flex gap-2">
+            {RADIUS_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setBorderRadius(opt.value)}
+                className={`px-4 py-1.5 text-xs font-bold rounded-full transition ${
+                  borderRadius === opt.value
+                    ? 'bg-[#1951fc] text-white shadow-md shadow-blue-500/30'
+                    : 'bg-white/5 text-slate-300 border border-white/10 hover:text-white hover:border-white/20'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="glass overflow-hidden h-[600px] flex flex-col lg:flex-row">
         <div className="flex-1 flex flex-col border-r border-white/10">
           <div className="bg-black/40 px-4 py-3 flex justify-between items-center border-b border-white/10">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#70bffd]">Editor</span>
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#70bffd]">Source code (from Admin)</span>
           </div>
           <div className="flex-1">
-            <Editor 
-              height="100%" 
-              defaultLanguage="javascript" 
-              value={code} 
-              onChange={v => setCode(v || '')} 
+            <Editor
+              height="100%"
+              defaultLanguage="javascript"
+              value={code}
+              onChange={v => setCode(v || '')}
               theme="vs-dark"
-              options={{ minimap: { enabled: false }, fontSize: 13, padding: { top: 20 }, scrollBeyondLastLine: false }} 
+              options={{ minimap: { enabled: false }, fontSize: 13, padding: { top: 20 }, scrollBeyondLastLine: false }}
             />
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col bg-[#03195b]/20">
+        <div className="flex-1 flex flex-col">
           <div className="bg-black/40 border-b border-white/10 px-4 py-3 flex justify-between items-center">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#70bffd]">Preview</span>
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#70bffd]">Live Preview</span>
+            <span className="flex items-center gap-1.5 text-[10px] font-bold text-green-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Live
+            </span>
           </div>
-          <div className="flex-1 overflow-hidden">
-            <SandpackProvider template="react" files={{ "/App.js": code }} theme="dark">
-              <SandpackLayout style={{ border: 'none', borderRadius: 0, height: '100%' }}>
-                <SandpackPreview style={{ height: '100%' }} showOpenInCodeSandbox={false} showRefreshButton={false} />
-              </SandpackLayout>
-            </SandpackProvider>
+          <div
+            className="flex-1 min-h-0 p-5 bg-[#0a1830]"
+            style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(112,191,253,0.14) 1px, transparent 0)', backgroundSize: '22px 22px' }}
+          >
+            <div className="h-full w-full rounded-2xl overflow-hidden bg-white shadow-2xl shadow-black/50 ring-1 ring-white/10">
+              <SandpackProvider
+                template="react"
+                theme="dark"
+                files={{ "/App.js": code, "/styles.css": overrideCss }}
+                externalResources={['https://cdn.tailwindcss.com']}
+              >
+                <SandpackLayout style={{ border: 'none', borderRadius: 0, height: '100%' }}>
+                  <SandpackPreview style={{ height: '100%' }} showOpenInCodeSandbox={false} showRefreshButton={false} />
+                </SandpackLayout>
+              </SandpackProvider>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -317,12 +486,11 @@ function Login({ onLogin }) {
         body: JSON.stringify({ email, password })
       });
       const data = await res.json();
-      if (res.ok) {
-        onLogin(data);
-        navigate('/admin');
-      } else {
-        setError(data.error || 'Login failed');
-      }
+      if (!res.ok) return setError(data.error || 'Login failed');
+
+      const isAdmin = data.user?.role === 'ADMIN';
+      onLogin(data);
+      navigate(isAdmin ? '/admin' : '/dashboard');
     } catch (err) {
       setError('Connection error');
     }
@@ -331,7 +499,8 @@ function Login({ onLogin }) {
   return (
     <div className="min-h-[calc(100vh-80px)] flex items-center justify-center p-6">
       <div className="w-full max-w-md glass p-10">
-        <h2 className="text-3xl font-black text-white mb-8 text-center">Admin Login</h2>
+        <h2 className="text-3xl font-black text-white mb-2 text-center">Login</h2>
+        <p className="text-center text-slate-400 text-sm mb-8">Masuk sesuai akun Anda (Admin / User otomatis)</p>
         {error && <div className="bg-red-500/20 text-red-300 p-3 rounded-lg text-sm mb-6 font-medium text-center border border-red-500/30">{error}</div>}
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -361,6 +530,192 @@ function Login({ onLogin }) {
             Sign In
           </button>
         </form>
+        <p className="text-center text-xs text-slate-500 mt-6">
+          Belum punya akun? <Link to="/register" className="text-[#70bffd] hover:underline">Daftar akun baru</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Register({ onLogin }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (password !== confirmPassword) return setError('Password tidak cocok');
+    if (password.length < 6) return setError('Password minimal 6 karakter');
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return setError(data.error || 'Registration failed');
+
+      if (data.accessToken) {
+        // Konfirmasi email nonaktif: langsung masuk
+        setSuccess('Registrasi berhasil! Mengarahkan ke dashboard...');
+        setTimeout(() => {
+          onLogin({ accessToken: data.accessToken, user: data.user });
+          navigate('/dashboard');
+        }, 1200);
+      } else {
+        // Konfirmasi email aktif: harus verifikasi lalu login
+        setSuccess('Registrasi berhasil! Cek email untuk verifikasi, lalu login.');
+        setTimeout(() => navigate('/login'), 2000);
+      }
+    } catch (err) {
+      setError('Connection error');
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-80px)] flex items-center justify-center p-6">
+      <div className="w-full max-w-md glass p-10">
+        <h2 className="text-3xl font-black text-white mb-2 text-center">Daftar Akun</h2>
+        <p className="text-center text-slate-400 text-sm mb-8">Buat akun untuk menyalin kode komponen</p>
+        {error && <div className="bg-red-500/20 text-red-300 p-3 rounded-lg text-sm mb-6 font-medium text-center border border-red-500/30">{error}</div>}
+        {success && <div className="bg-green-500/20 text-green-300 p-3 rounded-lg text-sm mb-6 font-medium text-center border border-green-500/30">{success}</div>}
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-xs font-black uppercase tracking-widest text-[#70bffd] mb-2">Email Address</label>
+            <input 
+              type="email" 
+              value={email} 
+              onChange={e => setEmail(e.target.value)}
+              className="w-full border border-white/20 bg-black/30 p-3 rounded-xl focus:ring-2 focus:ring-[#70bffd] outline-none transition text-white placeholder-slate-500" 
+              required 
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-black uppercase tracking-widest text-[#70bffd] mb-2">Password</label>
+            <input 
+              type="password" 
+              value={password} 
+              onChange={e => setPassword(e.target.value)}
+              className="w-full border border-white/20 bg-black/30 p-3 rounded-xl focus:ring-2 focus:ring-[#70bffd] outline-none transition text-white placeholder-slate-500" 
+              required 
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-black uppercase tracking-widest text-[#70bffd] mb-2">Konfirmasi Password</label>
+            <input 
+              type="password" 
+              value={confirmPassword} 
+              onChange={e => setConfirmPassword(e.target.value)}
+              className="w-full border border-white/20 bg-black/30 p-3 rounded-xl focus:ring-2 focus:ring-[#70bffd] outline-none transition text-white placeholder-slate-500" 
+              required 
+            />
+          </div>
+          <button 
+            type="submit" 
+            className="w-full bg-[#1951fc] text-white py-4 rounded-xl font-black uppercase tracking-widest text-xs hover:bg-[#3781fc] transition-all shadow-lg shadow-blue-500/30"
+          >
+            Daftar
+          </button>
+        </form>
+        <p className="text-center text-xs text-slate-500 mt-6">
+          Sudah punya akun? <Link to="/login" className="text-[#70bffd] hover:underline">Login</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function UserDashboard({ auth }) {
+  const [components, setComponents] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState('');
+  const [activeCat, setActiveCat] = useState('all');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      fetch(`${API_BASE}/components`).then(r => r.json()),
+      fetch(`${API_BASE}/categories`).then(r => r.json())
+    ]).then(([compData, catData]) => {
+      setComponents(compData.components || []);
+      setCategories(catData.categories || []);
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, []);
+
+  const visible = components.filter(c =>
+    (activeCat === 'all' || c.categoryId === activeCat) &&
+    (!search || `${c.name} ${c.description || ''}`.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="max-w-6xl mx-auto p-6 md:p-10">
+        {/* Header - clean light theme, different from admin dark portal */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <p className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">User Dashboard</p>
+            <h1 className="text-3xl font-black text-slate-900 mt-1">Halo, {auth?.user?.email?.split('@')[0]}</h1>
+            <p className="text-slate-500 mt-1">Jelajahi komponen dan salin kode favoritmu.</p>
+          </div>
+          <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+            <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">
+              {auth?.user?.email?.[0]?.toUpperCase()}
+            </div>
+            <div className="text-sm">
+              <div className="font-semibold text-slate-800">{auth?.user?.email}</div>
+              <div className="text-slate-400 text-xs">Role: {auth?.user?.role || 'USER'}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search + category filters */}
+        <div className="bg-white border border-slate-200 rounded-2xl p-4 mb-8 shadow-sm flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Cari komponen..."
+            className="flex-1 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-slate-50"
+          />
+          <select
+            value={activeCat}
+            onChange={e => setActiveCat(e.target.value)}
+            className="border border-slate-200 rounded-xl px-4 py-2.5 text-sm bg-slate-50"
+          >
+            <option value="all">Semua kategori</option>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-16 text-slate-400 animate-pulse">Memuat komponen...</div>
+        ) : visible.length === 0 ? (
+          <div className="text-center py-16 text-slate-400">Komponen tidak ditemukan.</div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {visible.map(comp => (
+              <Link
+                key={comp.id}
+                to={`/component/${comp.slug}`}
+                className="group bg-white border border-slate-200 rounded-2xl p-5 hover:border-indigo-300 hover:shadow-lg transition"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 bg-indigo-50 px-2 py-1 rounded-full">Component</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-green-600 bg-green-50 px-2 py-1 rounded-full">{comp.status}</span>
+                </div>
+                <h3 className="font-bold text-slate-800 group-hover:text-indigo-600 transition">{comp.name}</h3>
+                <p className="text-sm text-slate-500 mt-1 line-clamp-2">{comp.description || 'Komponen siap pakai.'}</p>
+                <div className="mt-4 text-xs font-bold text-indigo-600">Lihat &amp; Salin Kode →</div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -681,21 +1036,63 @@ function AdminPortal({ token }) {
 }
 
 export default function App() {
-  const [auth, setAuth] = useState(() => {
+  const [auth, setAuth] = useState(null);
+
+  useEffect(() => {
+    // Inisialisasi Lenis Smooth Scroll
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      direction: 'vertical',
+      gestureDirection: 'vertical',
+      smooth: true,
+      mouseMultiplier: 1,
+      smoothTouch: false,
+      touchMultiplier: 2,
+      infinite: false,
+    });
+
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+
+    requestAnimationFrame(raf);
+
+    return () => {
+      lenis.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
     const saved = localStorage.getItem('ustyl_auth');
-    if (!saved) return null;
+    if (!saved) return;
     try {
       const data = JSON.parse(saved);
       const payload = JSON.parse(atob(data.accessToken.split('.')[1]));
       if (payload.exp * 1000 < Date.now()) {
         localStorage.removeItem('ustyl_auth');
-        return null;
+        return;
       }
-      return data;
+      // Pastikan role selalu ada (back-compat untuk sesi lama yang belum ada role)
+      if (!data.user?.role) {
+        fetch(`${API_BASE}/me`, {
+          headers: { Authorization: `Bearer ${data.accessToken}` }
+        })
+          .then(r => r.json())
+          .then(d => {
+            const updated = { ...data, user: { ...data.user, role: d.user?.role || 'USER' } };
+            setAuth(updated);
+            localStorage.setItem('ustyl_auth', JSON.stringify(updated));
+          })
+          .catch(() => setAuth(data));
+        return;
+      }
+      setAuth(data);
     } catch (e) {
-      return null;
+      localStorage.removeItem('ustyl_auth');
     }
-  });
+  }, []);
 
   const handleLogin = (data) => {
     setAuth(data);
@@ -705,6 +1102,7 @@ export default function App() {
   const handleLogout = () => {
     setAuth(null);
     localStorage.removeItem('ustyl_auth');
+    window.location.href = '/';
   };
 
   return (
@@ -713,9 +1111,31 @@ export default function App() {
         <Navbar user={auth?.user} onLogout={handleLogout} />
         <Routes>
           <Route path="/" element={<Catalog />} />
-          <Route path="/component/:slug" element={<ComponentDetail />} />
-          <Route path="/admin/login" element={!auth ? <Login onLogin={handleLogin} /> : <Navigate to="/admin" />} />
-          <Route path="/admin" element={auth ? <AdminPortal token={auth.accessToken} /> : <Navigate to="/admin/login" />} />
+          <Route path="/component/:slug" element={<ComponentDetail auth={auth} />} />
+          {/* Login tunggal: admin otomatis ke /admin, user ke /dashboard */}
+          <Route path="/login" element={
+            auth
+              ? <Navigate to={auth.user?.role === 'ADMIN' ? '/admin' : '/dashboard'} />
+              : <Login onLogin={handleLogin} />
+          } />
+          {/* Registrasi user baru (role default USER) */}
+          <Route path="/register" element={
+            auth
+              ? <Navigate to={auth.user?.role === 'ADMIN' ? '/admin' : '/dashboard'} />
+              : <Register onLogin={handleLogin} />
+          } />
+          {/* Alias lama, arahkan ke login tunggal */}
+          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+          {/* Dashboard user: terpisah dari admin, harus login */}
+          <Route path="/dashboard" element={
+            auth ? <UserDashboard auth={auth} /> : <Navigate to="/login" replace />
+          } />
+          {/* Admin portal: hanya role ADMIN */}
+          <Route path="/admin" element={
+            auth && auth.user?.role === 'ADMIN'
+              ? <AdminPortal token={auth.accessToken} />
+              : auth ? <Navigate to="/dashboard" /> : <Navigate to="/login" />
+          } />
         </Routes>
       </div>
     </BrowserRouter>

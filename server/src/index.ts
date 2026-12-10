@@ -78,7 +78,56 @@ api.post('/auth/login', loginLimiter, async (req: Request, res: Response) => {
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.session) return res.status(401).json({ error: 'Invalid credentials' });
-  res.json({ accessToken: data.session.access_token, user: { id: data.session.user.id, email: data.session.user.email } });
+  const dbUser = data.session.user.email ? await db.orm.public.User.first({ email: data.session.user.email }) : null;
+  res.json({ 
+    accessToken: data.session.access_token, 
+    user: { 
+      id: dbUser?.id || data.session.user.id, 
+      email: dbUser?.email || data.session.user.email,
+      role: dbUser?.role || 'USER'
+    } 
+  });
+});
+
+// Register: create new user (default role: USER, can be ADMIN via invite)
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 min
+  max: 3, // 3 attempts per 15 min
+  message: 'Too many registration attempts, please try again later',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+api.post('/auth/register', registerLimiter, async (req: Request, res: Response) => {
+  const { email, password } = req.body ?? {};
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+  if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
+
+  // Create user in Supabase Auth
+  const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
+  if (authError) return res.status(400).json({ error: authError.message });
+
+  // Create DB user with default role USER
+  const existingDbUser = await db.orm.public.User.first({ email });
+  if (!existingDbUser) {
+    await db.orm.public.User.create({
+      id: authData.user?.id || crypto.randomUUID(),
+      email,
+      role: 'USER',
+    });
+  }
+
+  res.status(201).json({ 
+    message: authData.session 
+      ? 'Registrasi berhasil!' 
+      : 'Registrasi berhasil. Cek email untuk verifikasi lalu login.',
+    accessToken: authData.session?.access_token,
+    user: { 
+      id: authData.user?.id, 
+      email: authData.user?.email,
+      role: 'USER'
+    } 
+  });
 });
 
 // ========== Category API ==========
@@ -319,6 +368,11 @@ api.get('/admin/components/:id', authenticate, requireAdmin, async (req: Request
 // Me endpoint - get current user profile
 api.get('/me', authenticate, async (req: Request, res: Response) => {
   res.json({ user: req.user });
+});
+
+// Logout endpoint (for clearing client-side auth)
+api.post('/auth/logout', authenticate, async (req: Request, res: Response) => {
+  res.json({ message: 'Logged out successfully' });
 });
 
 // ========== Root catch-all for /api prefix ==========
