@@ -1,4 +1,4 @@
-import { db } from './prisma/db';
+import { db } from './prisma/db.js';
 import { createClient } from '@supabase/supabase-js';
 
 async function seedCategories() {
