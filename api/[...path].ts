@@ -1,3 +1,4 @@
-import app from '../server/src/index.ts';
+import app from '../server/src/index';
 
+// Export the Express app as a Vercel Function
 export default app;

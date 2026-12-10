@@ -394,6 +394,15 @@ app.use('/api', (req: Request, res: Response) => {
 });
 
 // Export for serverless (Vercel) and start locally
+// Global error handler to ensure JSON responses on errors
+app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+  console.error(err);
+  if (res.headersSent) {
+    return next(err);
+  }
+  res.status(500).json({ error: err instanceof Error ? err.message : 'Internal server error' });
+});
+
 export default app;
 
 if (!process.env.VERCEL) {
