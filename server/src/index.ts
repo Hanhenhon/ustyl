@@ -1,10 +1,22 @@
 import 'dotenv/config';
-import { db } from './prisma/db.ts';
+import { db } from './prisma/db';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { createClient } from '@supabase/supabase-js';
+
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        email?: string;
+        role: string;
+      };
+    }
+  }
+}
 
 // Initialize Supabase clients
 const supabaseUrl = process.env.SUPABASE_URL!;
@@ -143,7 +155,7 @@ api.get('/categories', async (req: Request, res: Response) => {
 });
 
 // Get category by ID
-api.get('/categories/:id', async (req: Request, res: Response) => {
+api.get('/categories/:id', async (req: Request<{ id: string }>, res: Response) => {
   try {
     const category = await db.orm.public.Category.where({ id: req.params.id }).select('id', 'name', 'slug', 'description').first();
     if (!category) return res.status(404).json({ error: 'Category not found' });
@@ -168,7 +180,7 @@ api.post('/categories', authenticate, requireAdmin, async (req: Request, res: Re
 });
 
 // Update category (admin only)
-api.put('/categories/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
+api.put('/categories/:id', authenticate, requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
     const { name, slug, description } = req.body;
     // Check slug uniqueness if changing
@@ -188,7 +200,7 @@ api.put('/categories/:id', authenticate, requireAdmin, async (req: Request, res:
 });
 
 // Delete category (admin only)
-api.delete('/categories/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
+api.delete('/categories/:id', authenticate, requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
     // Check if category has components
     const comps = await db.orm.public.Component.where({ categoryId: req.params.id }).select('id').all();
@@ -241,7 +253,7 @@ api.get('/components', async (req: Request, res: Response) => {
 });
 
 // Get component by slug (public: 404 if not PUBLISHED)
-api.get('/components/:slug', async (req: Request, res: Response) => {
+api.get('/components/:slug', async (req: Request<{ slug: string }>, res: Response) => {
   try {
     const component = await db.orm.public.Component.where({ slug: req.params.slug }).select('id', 'name', 'slug', 'description', 'categoryId', 'status', 'sourceCode', 'customizationSchema', 'updatedAt').first();
     if (!component) return res.status(404).json({ error: 'Component not found' });
@@ -280,7 +292,7 @@ api.post('/components', authenticate, requireAdmin, async (req: Request, res: Re
 });
 
 // Update component (admin only)
-api.put('/components/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
+api.put('/components/:id', authenticate, requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
     const { name, slug, description, categoryId, status, sourceCode, customizationSchema } = req.body;
     if (status && !['DRAFT', 'PUBLISHED', 'ARCHIVED'].includes(status)) {
@@ -310,7 +322,7 @@ api.put('/components/:id', authenticate, requireAdmin, async (req: Request, res:
 });
 
 // Delete component (admin only)
-api.delete('/components/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
+api.delete('/components/:id', authenticate, requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
     await db.orm.public.Component.where({ id: req.params.id }).delete();
     res.status(204).send();
@@ -353,7 +365,7 @@ api.get('/admin/stats', authenticate, requireAdmin, async (req: Request, res: Re
 });
 
 // Get component by ID (admin only, for editing)
-api.get('/admin/components/:id', authenticate, requireAdmin, async (req: Request, res: Response) => {
+api.get('/admin/components/:id', authenticate, requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
     const component = await db.orm.public.Component.where({ id: req.params.id }).first();
     if (!component) return res.status(404).json({ error: 'Component not found' });
