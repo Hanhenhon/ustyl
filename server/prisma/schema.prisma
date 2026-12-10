@@ -1,0 +1,43 @@
+// File: server/prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  passwordHash String? // Untuk auth manual (bcrypt)
+  role      String   @default("DEVELOPER") // DEVELOPER atau ADMIN
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // Relasi jika perlu, misalnya komponen yang dibuat
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  components  Component[]
+}
+
+model Component {
+  id                  String             @id @default(cuid())
+  name                String
+  slug                String             @unique
+  description         String?
+  categoryId          String
+  category            Category           @relation(fields: [categoryId], references: [id])
+  status              String             @default("DRAFT") // DRAFT atau PUBLISHED
+  sourceCode          String?            // Source code komponen (misal: JSX string)
+  customizationSchema Json?              // Konfigurasi properti yang diizinkan
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+}
